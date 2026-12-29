@@ -1,6 +1,6 @@
-# ScopeTrace frontend proposal (revision 2)
+# ScopeTrace frontend proposal (revision 3)
 
-Nothing is built yet. This revision applies your six refinements; changed areas are marked "Revised".
+Nothing is built yet. This revision applies your final engineering refinements. Approving it starts Build Step 1 only (see "Build order").
 
 ## 1. Frontend architecture
 
@@ -89,7 +89,7 @@ RootLayout
             StatusBadge + ClassificationSelect (3 options)
             EditableDescription
             QuoteBlock (verbatim quotation, source message ref, "Show in source")
-            OriginTag (Client-stated / User-added)
+            CreatedByTag (Extracted / Added by reviewer)
         MissingDecisionList (own section, own heading)
           MissingDecisionCard ("No client statement", editable text, reason)
           AddMissingDecisionForm
@@ -99,10 +99,12 @@ RootLayout
       BriefSection: Summary
       BriefSection: Deliverables      -> DeliverableItem + TraceChip
       BriefSection: Clarification questions -> QuestionItem + TraceChip or "No client statement"
+      (each section and item can show AffectedMarker and ManualEditMarker)
       BriefSection: Out of scope      -> ExclusionItem + TraceChip
       BriefSection: Deliverables checklist -> ChecklistItem
     BriefPreviewPage
   ServiceErrorState (endpoint, message, Retry)
+  IntegrityErrorState (which record failed which check; shown instead of the data)
 ```
 
 ## 5. Navigation flow
@@ -118,7 +120,11 @@ Requests --new--> Intake --extract--> Review <----> Source
 ```
 
 - Steps are free to move between once extraction has run.
-- Changing a classification after a brief exists marks the brief out of date and offers "Regenerate"; manual brief edits are kept and flagged.
+- Brief edit protection, when a requirement or missing decision changes after the brief was generated:
+  - the brief is marked stale and a banner says so;
+  - each section and item that depends on a changed record is marked "Affected", with the reason (reclassified, reworded, removed);
+  - manual edits are always preserved. Regeneration only replaces items that were never manually edited;
+  - for a manually edited item whose source changed, regeneration keeps the edited text, marks it "Affected" and shows the newly generated suggestion beside it; the reviewer chooses Keep mine, Use suggestion or Remove. Nothing is overwritten or deleted without that choice.
 - Every TraceChip and "Show in source" jumps to the exact quotation.
 - A client answer to a clarification question is added as a new source message, so any resulting Confirmed requirement has its own real quotation.
 
@@ -138,13 +144,14 @@ Direction: "audit ledger". Document-like, calm, evidence always visible.
 | Missing decision | red dashed outline, empty-circle icon, "No client statement"; never styled as a requirement card |
 
 - Primitives: Button, IconButton, Input, Textarea, Select, Popover, Dialog, Tooltip, Toast.
-- Domain components: StatusBadge, ClassificationSelect, QuoteBlock, SourceHighlight, TraceChip, OriginTag, EditableText, EditableListItem, WorkflowStepper, DataModeIndicator, EmptyState, ServiceErrorState.
+- Domain components: StatusBadge, ClassificationSelect, QuoteBlock, SourceHighlight, TraceChip, CreatedByTag, AffectedMarker, EditableText, EditableListItem, WorkflowStepper, DataModeIndicator, EmptyState, ServiceErrorState, IntegrityErrorState.
 
-## 7. Data models (Revised)
+## 7. Data models
 
 ```text
 ClientRequest      id, title, clientName, createdAt, updatedAt
-SourceMessage      id, requestId, sender, channel (email|chat|call-notes|other), sentAt, text
+SourceMessage      id, requestId, sender, channel (email|chat|call-notes|other), sentAt,
+                   text                (stored and transmitted exactly as pasted)
 
 Requirement        id                  unique
                    requestId
@@ -152,32 +159,44 @@ Requirement        id                  unique
                    classification      confirmed | unclear | out-of-scope
                    quotation           exact text copied from the source message
                    sourceMessageId     message the quotation comes from
-                   quoteStart, quoteEnd  character offsets inside that message
-                   origin              client-stated | user-added
-                   suggestedClassification   what extraction proposed (null if user-added)
+                   quoteStart, quoteEnd  UTF-16 code-unit offsets, start inclusive, end exclusive
+                   createdBy           extraction | reviewer
+                   evidenceOrigin      client-message   (the only allowed value)
+                   suggestedClassification   what extraction proposed (null if createdBy = reviewer)
                    reviewed            boolean
 
-MissingDecision    id, requestId, description, reason, origin (system-flagged | user-added),
-                   resolved: boolean
-                   (no quotation, no sourceMessageId)
+MissingDecision    id, requestId, description, reason,
+                   origin              system-flagged | reviewer-added
+                   resolved            boolean
+                   (no quotation, no sourceMessageId, no offsets)
 
-Brief              id, requestId, summary, generatedAt, stale,
+Brief              id, requestId, summary, summaryManuallyEdited, generatedAt, stale,
                    deliverables[], questions[], exclusions[], checklist[]
-Deliverable        id, title, description, requirementIds[] (>= 1, all Confirmed), edited
+Deliverable        id, title, description, requirementIds[] (>= 1, all Confirmed),
+                   manuallyEdited, affected
 ClarificationQuestion  id, question,
                        source: { kind: "unclear-requirement", requirementId }
                              | { kind: "missing-decision", missingDecisionId },
-                       answered
-Exclusion          id, text, requirementId (Out of scope)
-ChecklistItem      id, text, done, deliverableId
+                       answered, manuallyEdited, affected
+Exclusion          id, text, requirementId (Out of scope), manuallyEdited, affected
+ChecklistItem      id, text, done, deliverableId, manuallyEdited, affected
 ```
 
-Origin and quotation rules:
+Creation method versus evidence origin:
 
-- `client-stated`: produced by extraction from a source message.
-- `user-added`: created by the reviewer selecting text in a source message. The quotation and offsets are captured from that selection, never typed, so a user-added requirement also has a real quotation and source message ID.
-- There is no way to create a Requirement without a selection in a real message. Anything the reviewer wants to record that the client did not say is a MissingDecision.
-- The quotation is immutable; only the description and classification are editable. Invariant: `message.text.slice(quoteStart, quoteEnd) === quotation`.
+- `createdBy` says who made the record: `extraction`, or `reviewer` by selecting text in a real source message.
+- `evidenceOrigin` says what supports it, and is always `client-message`. A reviewer-created requirement is still backed by client evidence.
+- There is no way to create a Requirement without a selection in a real message. Anything the client did not say is a MissingDecision.
+
+Quotation offsets and integrity:
+
+- Offsets are UTF-16 code units on both sides. This is what JavaScript `String.prototype.slice` and Java `String.substring` both use, so no conversion is needed; it is stated in the API contract so nobody switches to code points or bytes.
+- Source message text is preserved exactly: no trimming, no whitespace collapsing, no line-ending or Unicode normalisation, on paste, in the mock, in transit or on display (rendered with preserved whitespace).
+- Invariant, checked in the frontend and expected in the backend: `0 <= quoteStart < quoteEnd <= text.length` and `text.slice(quoteStart, quoteEnd) === quotation`.
+- The quotation is immutable. An invalid quotation is never repaired, trimmed, re-searched or re-anchored; it is reported as an integrity error.
+
+Generation rules:
+
 - Deliverables come only from Confirmed requirements. Unclear requirements and MissingDecisions produce only clarification questions. Out of scope requirements produce only exclusions. Checklist items derive only from deliverables.
 
 ## 8. Proposed API interface
@@ -227,8 +246,17 @@ REST endpoints for Spring Boot (base `VITE_API_BASE_URL`):
 | PUT | `/requests/{id}/brief` | Brief -> Brief |
 
 - JSON, camelCase, ISO-8601 timestamps, string IDs, enum values as lowercase strings shown above.
-- Errors: `{ status, code, message, fieldErrors? }`. HttpService maps them to one typed `ServiceError` (kinds: network, timeout, not-found, validation, server).
-- The frontend validates responses: a requirement whose quotation does not match its source message is shown as an integrity error, not rendered as trusted.
+- Errors: `{ status, code, message, fieldErrors? }`. HttpService maps them to one typed `ServiceError` (kinds: network, timeout, not-found, validation, server, integrity).
+- Offsets in every payload are UTF-16 code units; `text` is returned byte-for-byte as submitted.
+
+Runtime validation of every API response (Zod schemas, one per DTO, in the service layer; applied to MockService output too):
+
+- Requirement classification is one of the three allowed values; `evidenceOrigin` is `client-message`; `createdBy` is valid.
+- `sourceMessageId` refers to a message of the same request.
+- Quotation integrity: offsets in range and slice equals quotation.
+- Deliverables reference at least one existing requirement and all referenced requirements are Confirmed; question, exclusion and checklist references exist and are of the right kind.
+- MissingDecision has a valid origin and carries no quotation, source or offset fields (strict schema; extra fields rejected).
+- A failed check raises a typed `IntegrityError` naming the record and the rule. The page shows IntegrityErrorState in place of the data; the invalid record is never rendered as trusted, dropped quietly or corrected.
 - The backend should enforce the same rules (quotation matches offsets; deliverables only from Confirmed); the frontend does not rely on it alone.
 
 ## Technical details
@@ -237,16 +265,35 @@ REST endpoints for Spring Boot (base `VITE_API_BASE_URL`):
 - Mock extraction without AI: 3 to 4 realistic sample client requests with hand-authored requirements, exact offsets and hand-authored MissingDecisions. For any other pasted text, the mock splits into sentences and returns each as an unreviewed Unclear requirement with its exact quotation; it never returns Confirmed and never returns MissingDecisions.
 - Unit tests (Vitest), revised:
   - Classification rules: allowed values; "missing" rejected on Requirement; MissingDecision cannot carry a quotation; fallback extraction never yields Confirmed.
-  - Source traceability: every requirement has ID, description, classification, quotation, sourceMessageId, origin; quotation equals the message slice; unknown sourceMessageId rejected; user-added requirement requires a real selection; every fixture passes these checks.
+  - Source traceability: every requirement has ID, description, classification, quotation, sourceMessageId, createdBy, evidenceOrigin; quotation equals the message slice, including with emoji, non-BMP characters, CRLF and leading/trailing whitespace; unknown sourceMessageId rejected; out-of-range or mismatched offsets rejected and not repaired; reviewer-created requirement requires a real selection; every fixture passes these checks.
+  - Response validation: each invalid payload kind produces an IntegrityError.
+  - Brief edit protection: change after generation sets stale and affected markers; regeneration never alters a manually edited item.
   - Deliverable generation restrictions: deliverables only from Confirmed; Unclear and MissingDecision yield only questions; Out of scope yields only exclusions; checklist items only from deliverables; no brief item without a valid reference.
   - Config: missing/invalid `VITE_DATA_MODE` and `api` without base URL fail; `api` mode never constructs MockService; HTTP failure surfaces `ServiceError`.
-- Architecture rules are recorded in AGENTS.md at the first build step.
+- Dependencies: only what the scaffold provides plus Zod for runtime validation and Vitest for tests. No state library, form library or date library is added.
+- AGENTS.md (written in Build Step 1) records: Spring Boot as the only backend and the banned alternatives; the typed service layer as the only place that talks to the API; `VITE_DATA_MODE` / `VITE_API_BASE_URL` and no silent fallback; Requirement versus MissingDecision separation; `createdBy` / `evidenceOrigin` / MissingDecision `origin`; UTF-16 offsets, exact text preservation and never repairing quotations; Zod validation with visible integrity errors; brief edit protection; no extra features or unnecessary dependencies.
 
-## Build order after approval
+## Build order
 
-1. Scaffold, env config and ConfigGate, design tokens, primitives.
-2. Domain types and rule functions with tests; service interface, MockService and fixtures; HttpService.
+Approval of this plan starts Build Step 1 only. Later steps each wait for your go-ahead.
+
+Build Step 1 (on approval):
+
+- Scaffold the frontend (React, TypeScript, Tailwind).
+- Environment configuration: `.env.example`, validated config module for `VITE_DATA_MODE` and `VITE_API_BASE_URL`, with tests.
+- ConfigGate and ConfigErrorScreen; DataModeIndicator in the top bar.
+- Design tokens (surface, ink, rule, quote, status colours, type scale, light and dark).
+- Basic UI primitives: Button, IconButton, Input, Textarea, Select, Popover, Dialog, Tooltip, Toast.
+- A single placeholder home page showing the tokens and primitives; no product pages.
+- AGENTS.md with the decisions above.
+- Report: list of files created, and confirmation from the running app that it starts in mock mode and shows the configuration error when the mode is missing or invalid.
+
+Not in Step 1: domain types, services, fixtures, any Requests, Intake, Source, Review or Brief page.
+
+Later steps:
+
+2. Domain types, Zod schemas and rule functions with tests; service interface, MockService and fixtures; HttpService.
 3. Requests and Intake pages.
 4. Review and Source pages.
-5. Brief and Preview pages.
-6. Check the full flow in the running app in mock mode, and the error state in api mode with no backend running.
+5. Brief and Preview pages, including edit protection.
+6. Full-flow check in mock mode, and the error state in api mode with no backend running.
