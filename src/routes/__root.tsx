@@ -12,6 +12,16 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { ConfigGate } from "@/components/app/config-gate";
+import { TopBar } from "@/components/app/top-bar";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { appConfigResult } from "@/lib/config/runtime";
+
+const APP_DESCRIPTION =
+  "ScopeTrace turns unstructured client messages into structured, verifiable project briefs, with every requirement traced to its original quotation.";
+const FONTS_URL =
+  "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap";
 
 function NotFoundComponent() {
   return (
@@ -81,20 +91,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "ScopeTrace" },
+      { name: "description", content: APP_DESCRIPTION },
+      { property: "og:title", content: "ScopeTrace" },
+      { property: "og:description", content: APP_DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: FONTS_URL },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
@@ -123,8 +134,19 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      {/* Nothing below ConfigGate renders unless the environment configuration is valid. */}
+      <ConfigGate result={appConfigResult}>
+        <TooltipProvider delayDuration={200}>
+          <div className="flex min-h-screen flex-col bg-surface text-ink">
+            <TopBar />
+            <div className="flex-1">
+              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+              <Outlet />
+            </div>
+          </div>
+          <Toaster position="bottom-right" />
+        </TooltipProvider>
+      </ConfigGate>
     </QueryClientProvider>
   );
 }
