@@ -1,0 +1,13 @@
+﻿POST http://localhost:8081/api/projects/analyze
+Content-Type: application/json
+
+{
+  "clientRequest": "I need a modern business website with five pages by Friday."
+}
+### Analyze a project
+POST http://localhost:8081/api/projects/analyze
+Content-Type: application/json
+
+{
+  "clientRequest": "   I need a 5 page website for my bakery within 2 weeks   "
+}
