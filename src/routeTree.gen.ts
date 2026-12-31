@@ -10,33 +10,164 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ProjectsProjectIdRouteImport } from './routes/projects/$projectId'
+import { Route as ProjectsNewRouteImport } from './routes/projects/new'
+import { Route as RequestsRequestIdRouteImport } from './routes/requests/$requestId'
+import { Route as RequestsNewRouteImport } from './routes/requests/new'
+import { Route as RequestsRequestIdBriefRouteImport } from './routes/requests/$requestId.brief'
+import { Route as RequestsRequestIdReviewRouteImport } from './routes/requests/$requestId.review'
+import { Route as RequestsRequestIdSourceRouteImport } from './routes/requests/$requestId.source'
+import { Route as RequestsRequestIdBriefPreviewRouteImport } from './routes/requests/$requestId.brief.preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
+  id: '/projects/$projectId',
+  path: '/projects/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsNewRoute = ProjectsNewRouteImport.update({
+  id: '/projects/new',
+  path: '/projects/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RequestsRequestIdRoute = RequestsRequestIdRouteImport.update({
+  id: '/requests/$requestId',
+  path: '/requests/$requestId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RequestsNewRoute = RequestsNewRouteImport.update({
+  id: '/requests/new',
+  path: '/requests/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RequestsRequestIdBriefRoute = RequestsRequestIdBriefRouteImport.update({
+  id: '/brief',
+  path: '/brief',
+  getParentRoute: () => RequestsRequestIdRoute,
+} as any)
+const RequestsRequestIdReviewRoute = RequestsRequestIdReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => RequestsRequestIdRoute,
+} as any)
+const RequestsRequestIdSourceRoute = RequestsRequestIdSourceRouteImport.update({
+  id: '/source',
+  path: '/source',
+  getParentRoute: () => RequestsRequestIdRoute,
+} as any)
+const RequestsRequestIdBriefPreviewRoute =
+  RequestsRequestIdBriefPreviewRouteImport.update({
+    id: '/preview',
+    path: '/preview',
+    getParentRoute: () => RequestsRequestIdBriefRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/projects/new': typeof ProjectsNewRoute
+  '/requests/$requestId': typeof RequestsRequestIdRouteWithChildren
+  '/requests/new': typeof RequestsNewRoute
+  '/requests/$requestId/brief': typeof RequestsRequestIdBriefRouteWithChildren
+  '/requests/$requestId/review': typeof RequestsRequestIdReviewRoute
+  '/requests/$requestId/source': typeof RequestsRequestIdSourceRoute
+  '/requests/$requestId/brief/preview': typeof RequestsRequestIdBriefPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/projects/new': typeof ProjectsNewRoute
+  '/requests/$requestId': typeof RequestsRequestIdRouteWithChildren
+  '/requests/new': typeof RequestsNewRoute
+  '/requests/$requestId/brief': typeof RequestsRequestIdBriefRouteWithChildren
+  '/requests/$requestId/review': typeof RequestsRequestIdReviewRoute
+  '/requests/$requestId/source': typeof RequestsRequestIdSourceRoute
+  '/requests/$requestId/brief/preview': typeof RequestsRequestIdBriefPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/projects/new': typeof ProjectsNewRoute
+  '/requests/$requestId': typeof RequestsRequestIdRouteWithChildren
+  '/requests/new': typeof RequestsNewRoute
+  '/requests/$requestId/brief': typeof RequestsRequestIdBriefRouteWithChildren
+  '/requests/$requestId/review': typeof RequestsRequestIdReviewRoute
+  '/requests/$requestId/source': typeof RequestsRequestIdSourceRoute
+  '/requests/$requestId/brief/preview': typeof RequestsRequestIdBriefPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/register'
+    | '/projects/$projectId'
+    | '/projects/new'
+    | '/requests/$requestId'
+    | '/requests/new'
+    | '/requests/$requestId/brief'
+    | '/requests/$requestId/review'
+    | '/requests/$requestId/source'
+    | '/requests/$requestId/brief/preview'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/login'
+    | '/register'
+    | '/projects/$projectId'
+    | '/projects/new'
+    | '/requests/$requestId'
+    | '/requests/new'
+    | '/requests/$requestId/brief'
+    | '/requests/$requestId/review'
+    | '/requests/$requestId/source'
+    | '/requests/$requestId/brief/preview'
+  id:
+    | '__root__'
+    | '/'
+    | '/login'
+    | '/register'
+    | '/projects/$projectId'
+    | '/projects/new'
+    | '/requests/$requestId'
+    | '/requests/new'
+    | '/requests/$requestId/brief'
+    | '/requests/$requestId/review'
+    | '/requests/$requestId/source'
+    | '/requests/$requestId/brief/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  LoginRoute: typeof LoginRoute
+  RegisterRoute: typeof RegisterRoute
+  ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
+  ProjectsNewRoute: typeof ProjectsNewRoute
+  RequestsRequestIdRoute: typeof RequestsRequestIdRouteWithChildren
+  RequestsNewRoute: typeof RequestsNewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +179,116 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects/$projectId': {
+      id: '/projects/$projectId'
+      path: '/projects/$projectId'
+      fullPath: '/projects/$projectId'
+      preLoaderRoute: typeof ProjectsProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects/new': {
+      id: '/projects/new'
+      path: '/projects/new'
+      fullPath: '/projects/new'
+      preLoaderRoute: typeof ProjectsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/requests/$requestId': {
+      id: '/requests/$requestId'
+      path: '/requests/$requestId'
+      fullPath: '/requests/$requestId'
+      preLoaderRoute: typeof RequestsRequestIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/requests/new': {
+      id: '/requests/new'
+      path: '/requests/new'
+      fullPath: '/requests/new'
+      preLoaderRoute: typeof RequestsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/requests/$requestId/brief': {
+      id: '/requests/$requestId/brief'
+      path: '/brief'
+      fullPath: '/requests/$requestId/brief'
+      preLoaderRoute: typeof RequestsRequestIdBriefRouteImport
+      parentRoute: typeof RequestsRequestIdRoute
+    }
+    '/requests/$requestId/review': {
+      id: '/requests/$requestId/review'
+      path: '/review'
+      fullPath: '/requests/$requestId/review'
+      preLoaderRoute: typeof RequestsRequestIdReviewRouteImport
+      parentRoute: typeof RequestsRequestIdRoute
+    }
+    '/requests/$requestId/source': {
+      id: '/requests/$requestId/source'
+      path: '/source'
+      fullPath: '/requests/$requestId/source'
+      preLoaderRoute: typeof RequestsRequestIdSourceRouteImport
+      parentRoute: typeof RequestsRequestIdRoute
+    }
+    '/requests/$requestId/brief/preview': {
+      id: '/requests/$requestId/brief/preview'
+      path: '/preview'
+      fullPath: '/requests/$requestId/brief/preview'
+      preLoaderRoute: typeof RequestsRequestIdBriefPreviewRouteImport
+      parentRoute: typeof RequestsRequestIdBriefRoute
+    }
   }
 }
 
+interface RequestsRequestIdBriefRouteChildren {
+  RequestsRequestIdBriefPreviewRoute: typeof RequestsRequestIdBriefPreviewRoute
+}
+
+const RequestsRequestIdBriefRouteChildren: RequestsRequestIdBriefRouteChildren =
+  {
+    RequestsRequestIdBriefPreviewRoute: RequestsRequestIdBriefPreviewRoute,
+  }
+
+const RequestsRequestIdBriefRouteWithChildren =
+  RequestsRequestIdBriefRoute._addFileChildren(
+    RequestsRequestIdBriefRouteChildren,
+  )
+
+interface RequestsRequestIdRouteChildren {
+  RequestsRequestIdBriefRoute: typeof RequestsRequestIdBriefRouteWithChildren
+  RequestsRequestIdReviewRoute: typeof RequestsRequestIdReviewRoute
+  RequestsRequestIdSourceRoute: typeof RequestsRequestIdSourceRoute
+}
+
+const RequestsRequestIdRouteChildren: RequestsRequestIdRouteChildren = {
+  RequestsRequestIdBriefRoute: RequestsRequestIdBriefRouteWithChildren,
+  RequestsRequestIdReviewRoute: RequestsRequestIdReviewRoute,
+  RequestsRequestIdSourceRoute: RequestsRequestIdSourceRoute,
+}
+
+const RequestsRequestIdRouteWithChildren =
+  RequestsRequestIdRoute._addFileChildren(RequestsRequestIdRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LoginRoute: LoginRoute,
+  RegisterRoute: RegisterRoute,
+  ProjectsProjectIdRoute: ProjectsProjectIdRoute,
+  ProjectsNewRoute: ProjectsNewRoute,
+  RequestsRequestIdRoute: RequestsRequestIdRouteWithChildren,
+  RequestsNewRoute: RequestsNewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
