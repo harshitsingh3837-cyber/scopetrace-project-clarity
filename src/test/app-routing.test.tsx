@@ -14,8 +14,10 @@ describe("App routing", () => {
 
   const expectedPaths = [
     "/",
+    "/dashboard",
     "/login",
     "/register",
+    "/projects",
     "/projects/new",
     "/projects/sample-project-id",
     "/requests/new",
